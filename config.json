@@ -37,13 +37,12 @@
     "preset": "daily",
     "modules": [
       "weather",
-      "forecast",
       "news",
       "slow_calendar"
     ],
     "width": 1072,
     "height": 1448,
-    "fontScale": 1.35,
+    "fontScale": 1.4,
     "timezone": "Asia/Shanghai",
     "temperatureUnit": "C"
   }
