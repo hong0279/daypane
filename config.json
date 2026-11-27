@@ -35,10 +35,16 @@
   ],
   "display": {
     "preset": "daily",
-    "modules": ["weather", "news", "clocks"],
+    "modules": [
+      "weather",
+      "forecast",
+      "news",
+      "clocks",
+      "sun"
+    ],
     "width": 1072,
     "height": 1448,
-    "fontScale": 1.4,
+    "fontScale": 1.3,
     "timezone": "Asia/Shanghai",
     "temperatureUnit": "C"
   }
