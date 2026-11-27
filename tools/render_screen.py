@@ -23,7 +23,7 @@ from PIL import Image, ImageDraw, ImageFont
 # Language defaults to Chinese for backward-compatible personal deployments.
 LANG = 'zh'
 LABELS = {
-    '今日新闻 · AI': 'AI News', '新闻源暂不可用': 'News unavailable',
+    '今日新闻': 'News', '今日新闻 · AI': 'AI News', '新闻源暂不可用': 'News unavailable',
     'AI 用量': 'AI Usage', 'AI 用量 · 电脑离线': 'AI Usage · PC offline',
     'WorkBuddy 用量': 'WorkBuddy usage', 'WorkBuddy 用量 · 电脑离线': 'WorkBuddy usage · PC offline',
     '上下文': 'Context', '已消耗': 'Spent', '本周活动': '7d activity', '·旧': '·stale',
@@ -386,8 +386,8 @@ def draw_title(draw, y, text, src=None):
     return y + F_TITLE + 8
 
 def draw_news(draw, d, y):
-    """今日新闻 · AI：中文一句话，按自然标点断句，绝不超页宽"""
-    y = draw_title(draw, y, tr('今日新闻 · AI'), d.get('news'))
+    """今日新闻：综合一句话新闻，按自然标点断句，绝不超页宽"""
+    y = draw_title(draw, y, tr('今日新闻'), d.get('news'))
     items = (d.get('news') or {}).get('items', [])
     ff = f(F_BODY)
     fs = f(F_SMALL)

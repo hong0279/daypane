@@ -1,14 +1,11 @@
 import { cached, fetchJson } from '../cache.js';
 
-// 今日新闻 · AI：全部走中文源，输出"一句话标题"。
-//   1) 量子位 qbitai.com/feed   —— 中文 AI 垂直，AI 密度最高
-//   2) Solidot solidot.org     —— 中文科技，标题干净短（一句话）
-//   3) 少数派 sspai.com/feed    —— 中文补充
-//   4) HN Algolia              —— 最后兜底（英文，仅在前三者全挂时出现）
-// 过滤：白名单 AI 关键词 + 软文黑名单。
-// 超长标题不在这里截断 —— 渲染端会按标点做"自然断句"截断，保证不超页宽。
-// AI 必须带词边界：否则 "Haiku"(含 ai)、"Chain"、"Detail" 都会被误判
-const AI_KW = /\bAI\b|人工智能|大模型|LLM|GPT|Claude|Gemini|智能体|Agent|算力|芯片|英伟达|NVIDIA|Hugging\s?Face|开源模型|机器人|Copilot|OpenAI|深度学习|神经网络|Transformer|推理模型|AGI/i;
+// 本地定制：综合新闻，输出"一句话标题"。
+//   1) 每日60秒读懂世界 60s.viki.moe —— 综合日报（时政/社会/科技），每天 15 条
+//   2) 华尔街见闻 RSS               —— 财经快讯
+//   3) IT之家 RSS                   —— 中文科技
+//   4) HN Algolia                  —— 兜底（英文，仅在前三者全挂时出现）
+// 过滤：软文黑名单（不再限 AI 主题）。超长标题不在这里截断 —— 渲染端会按标点做"自然断句"截断。
 
 // 量子位/Solidot 里常见的推广、活动、招聘类标题
 const SPAM_KW = /助力|无感迁移|斩获|晋级|国赛|官宣|大会|峰会|直播|报名|招募|招聘|训练营|优惠券|折扣|领衔|生涯|同蚂蚁|国产算力|商汤大装置/;
@@ -67,7 +64,6 @@ function visualLen(s) {
 function pick(titles, source, out, max) {
   for (const t of titles) {
     if (out.length >= max * 4) break; // 多收一些候选，排序后再截
-    if (!AI_KW.test(t)) continue;
     if (SPAM_KW.test(t)) continue;
     if (out.some(o => o.title === t)) continue; // 去重
     out.push({ title: t, source, len: visualLen(t) });
@@ -104,20 +100,26 @@ export function getNews(language = 'zh') {
     const errors = [];
     const MAX = 6;
 
-    const sources = [
-      ['https://www.qbitai.com/feed', '量子位'],
-      ['https://www.solidot.org/index.rss', 'Solidot'],
-      ['https://sspai.com/feed', '少数派']
+    const rssSources = [
+      ['https://dedicated.wallstreetcn.com/rss.xml', '华尔街见闻'],
+      ['https://www.ithome.com/rss/', 'IT之家']
     ];
 
-    // 三个源并发：以前串行时一个源超时 8 秒会让后面两个一起等，
-    // 最坏 24 秒才轮到兜底，看板渲染被拖住。
-    const results = await Promise.allSettled(
-      sources.map(([url]) => fetchRss(url, 20))
-    );
-    results.forEach((r, i) => {
-      if (r.status === 'fulfilled') pick(r.value, sources[i][1], items, MAX);
-      else errors.push(sources[i][1] + ': ' + (r.reason && r.reason.message));
+    // 三源并发：60s 是 JSON 日报，另两个是 RSS
+    const [r60s, ...rssResults] = await Promise.allSettled([
+      fetchJson('https://60s.viki.moe/v2/60s'),
+      ...rssSources.map(([url]) => fetchRss(url, 20))
+    ]);
+
+    if (r60s.status === 'fulfilled' && r60s.value.ok) {
+      const news = (r60s.value.data?.data?.news) || (r60s.value.data?.news) || [];
+      pick(news.slice(0, 20), '60s日报', items, MAX);
+    } else {
+      errors.push('60s: ' + (r60s.reason?.message || r60s.value?.error || 'fail'));
+    }
+    rssResults.forEach((r, i) => {
+      if (r.status === 'fulfilled') pick(r.value, rssSources[i][1], items, MAX);
+      else errors.push(rssSources[i][1] + ': ' + (r.reason && r.reason.message));
     });
     // 一句话新闻：短的优先。Array.sort 稳定，同长度保持源顺序
     items.sort((a, b) => a.len - b.len);
@@ -140,6 +142,6 @@ export function getNews(language = 'zh') {
     if (!items.length) {
       return { ok: false, error: errors.join('; ') || 'no news', items: [] };
     }
-    return { ok: true, items: items.slice(0, MAX), source: 'qbitai + solidot + sspai' };
+    return { ok: true, items: items.slice(0, MAX), source: '60s + 华尔街见闻 + IT之家' };
   });
 }
