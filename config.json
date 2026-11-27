@@ -39,11 +39,11 @@
       "weather",
       "forecast",
       "news",
-      "sun"
+      "slow_calendar"
     ],
     "width": 1072,
     "height": 1448,
-    "fontScale": 1.4,
+    "fontScale": 1.35,
     "timezone": "Asia/Shanghai",
     "temperatureUnit": "C"
   }
